@@ -97,25 +97,16 @@ void main(){vec4 c=texture(tex,(p-box.xy)/(box.zw-box.xy));o=vec4(mix(c.rgb,vec3
 jar: H + `uniform vec2 up,lv[5],px;uniform float hh[5];uniform vec3 col[4];uniform int n;uniform float flash,pick,fade,rip;
 float k0(float y){return smoothstep(560.,585.,y);}
 vec4 at(float i){vec2 u=(p-vec2(-303.,-583.))/vec2(606.,1165.);return texture(atlas,vec2((clamp(u.x,.004,.996)+i)*.25,u.y));}
-void main(){float mask=at(2.).r;if(mask<.01)discard;
- vec3 photo=at(0.).rgb;float lum=dot(photo,vec3(.3,.59,.11));float hi=at(1.).r;float cav=at(3.).r;
- float bw=mix(232.,283.,smoothstep(-385.,-255.,p.y));float nx=clamp(p.x/bw,-1.,1.);float d=sqrt(1.-nx*nx);
- float body=smoothstep(-330.,-250.,p.y)*smoothstep(525.,450.,p.y);
- // empty glass: bends the painting behind it, darkens at the walls, keeps the photo's own fringes
- vec2 off=vec2(-nx*pow(abs(nx),2.5)*.09,(1.-lum)*.03)+(photo.rg-lum)*.12;
- vec3 back=texture(bg,suv+off).rgb;
- vec3 shade=pow(photo/.93,vec3(1.35));
- vec3 g=back*shade*vec3(.95,1.,.985);
- float ga=clamp(.16+pow(abs(nx),3.5)*.7+(1.-lum)*1.5,0.,1.);
- vec3 c=g;float al=ga;
- // liquid
- vec2 tn=vec2(-up.y,up.x);float h=dot(p,up),t=dot(p,tn);int L=-1;float seam=9.;float fw=max(fwidth(p.y),1.);float line=0.,surf=0.,deep=0.;
+vec3 shade,back;float nx,d,body,fw,gEdge;
+// colour of the liquid at one point; the fourth value is 1 inside it, 0 outside
+vec4 liquid(vec2 p){
+ vec2 tn=vec2(-up.y,up.x);float h=dot(p,up),t=dot(p,tn);int L=-1;float seam=9.;float line=0.,surf=0.,deep=0.;
  for(int i=0;i<n;i++){float q=(t-lv[i+1].x)/lv[i+1].y;float e=lv[i+1].y*.105;float arc=sqrt(max(0.,1.-q*q));
   float bot=hh[i]-(i==0?9e3:lv[i].y*.105*sqrt(max(0.,1.-pow((t-lv[i].x)/lv[i].y,2.))));
-  float front=hh[i+1]-e*arc;
-  if(h>=bot&&h<front){L=i;seam=(h-bot)/fw;deep=(front-h);line=max(line,exp(-deep*.13));}
+  float front=hh[i+1]-e*arc;float tol=fw*(1.6+7.*smoothstep(.8,1.,abs(q)));if(i>0&&abs(h-bot)<tol)gEdge=1.;if(i==n-1&&(abs(h-front)<tol||abs(h-hh[i+1]-e*arc)<tol))gEdge=1.;
+  if(h>=bot&&h<front){L=i;seam=9.;deep=(front-h);line=max(line,exp(-deep*.13));}
   if(i==n-1&&h>=front&&h<hh[i+1]+e*arc){L=i;surf=1.;float r=(h-hh[i+1])/e;deep=length(vec2(q,r));}}
- if(L>=0){vec3 b=L>0?mix(col[L-1],col[L],clamp(seam,0.,1.)):col[L];vec3 m;
+ if(L<0)return vec4(0.);vec3 b=col[L];vec3 m;
   if(surf>.5){m=mix(b*.82,vec3(1.,.95,.88),.2)+vec3(.22)*smoothstep(.82,.99,deep)-b*.35*smoothstep(.95,.55,deep)*.5;
    m+=(b*.3+.07)*(sin(deep*13.-time*22.)+.5*sin(deep*21.-time*31.+t*.02))*rip*smoothstep(1.,.2,deep);              // rings running across the surface
    m+=vec3(1.,.95,.8)*.35*smoothstep(.55,0.,length(vec2((t-lv[L+1].x)/lv[L+1].y+.25,(h-hh[L+1])/(lv[L+1].y*.105)-.15)));}
@@ -131,7 +122,23 @@ void main(){float mask=at(2.).r;if(mask<.01)discard;
    if(bh>.975-.16*rip&&bl<1.){m+=(b*.35+.1)*smoothstep(.55,1.,bl)*d+vec3(.8)*smoothstep(.35,.1,length(bo/br+.4))*d;}   // round rising bubbles
    m*=1.+.10*sin(p.y*.012+nx*2.);}
   m*=mix(vec3(1.),shade,.72);
-  float k=smoothstep(.25,.75,cav);c=mix(c,m,k);al=mix(al,.985,k);}
+ return vec4(m,1.);}
+void main(){float mask=at(2.).r;if(mask<.01)discard;
+ vec3 photo=at(0.).rgb;float lum=dot(photo,vec3(.3,.59,.11));float hi=at(1.).r;float cav=at(3.).r;
+ float bw=mix(232.,283.,smoothstep(-385.,-255.,p.y));nx=clamp(p.x/bw,-1.,1.);d=sqrt(1.-nx*nx);
+ body=smoothstep(-330.,-250.,p.y)*smoothstep(525.,450.,p.y);
+ // empty glass: bends the painting behind it, darkens at the walls, keeps the photo's own fringes
+ vec2 off=vec2(-nx*pow(abs(nx),2.5)*.09,(1.-lum)*.03)+(photo.rg-lum)*.12;
+ back=texture(bg,suv+off).rgb;
+ shade=pow(photo/.93,vec3(1.35));
+ vec3 g=back*shade*vec3(.95,1.,.985);
+ float ga=clamp(.16+pow(abs(nx),3.5)*.7+(1.-lum)*1.5,0.,1.);
+ vec3 c=g;float al=ga;
+ // liquid
+ fw=max(fwidth(p.y),.001);gEdge=0.;vec2 ax=dFdx(p),ay=dFdy(p);vec4 lq=liquid(p);
+ if(gEdge>.5)lq=(liquid(p+ax*.125+ay*.375)+liquid(p-ax*.375+ay*.125)+liquid(p-ax*.125-ay*.375)+liquid(p+ax*.375-ay*.125))*.25;   // four samples where a surface crosses the pixel
+ if(lq.a>0.){vec3 m=lq.rgb/lq.a;
+  float k=smoothstep(.25,.75,cav);k*=lq.a;c=mix(c,m,k);al=mix(al,.985,k);}
  // ambient occlusion: the foot of the bottle, the shoulder under the threads, the walls
  float oc=1.-.42*smoothstep(400.,575.,p.y)*(1.-.5*k0(p.y))-.16*smoothstep(-300.,-392.,p.y)*smoothstep(-470.,-392.,p.y)-.14*smoothstep(.7,1.,abs(nx))*body;c*=oc;
  // reflections on the outside of the glass
@@ -242,9 +249,15 @@ function lidCanvas() {
 }
 
 // ---------- Layout ----------
-let VW = 1, VH = 1, SC = .2, bases = [], S, cap = 2.5;
+let VW = 1, VH = 1, SC = .2, bases = [], S, cap = 3;
 const jars = [], newJar = i => ({ i, x: 0, y: 0, hx: 0, hy: 0, rot: 0, lift: 0, layers: [], slosh: 0, sv: 0, sy: 1, lid: null, flash: 0, fade: 1, pick: 0, busy: null, dx: 0, dy: 0, rip: 0 });
 const fx = $('fx'), X = fx.getContext('2d'); let D2 = 1;
+// iOS bug: a Home Screen app is told its page is shorter than the screen by exactly the status bar. When that is the case, claim the real height.
+function fill() {
+  const st = $('safe').getBoundingClientRect().top - $('game').getBoundingClientRect().top, tall = innerHeight >= innerWidth, real = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const near = (a, b) => Math.abs(a - b) <= 4, full = innerHeight + st, duo = near(innerWidth, 669) && near(innerHeight, 869);   // duo: an open iPhone Duo held upright, measured from a real one
+  const short = app && st > 15 && (near(real, full) || near(outerHeight, full) && !near(real, innerHeight) || duo); document.documentElement.style.setProperty('--h', short ? full + 'px' : '100%'); if (scrollY) scrollTo(0, 0);
+}
 function layout() {
   const r = $('game').getBoundingClientRect(); VW = r.width; VH = r.height; if (!VW || !VH) return;
   // Sideways modes. fold: an open iPhone Duo, whose crease runs down the middle of the screen
@@ -254,15 +267,15 @@ function layout() {
   const sf = $('safe').getBoundingClientRect(), hud = $('hud').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(); let L = sf.left - r.left + 8, R = sf.right - r.left - 8, top = hud.bottom - r.top + 4, bot = r.bottom - bar.top + 12;
   if (side) { L = hud.right - r.left + 4; R = bar.left - r.left - 10; top = sf.top - r.top + 2; bot = r.bottom - sf.bottom + 14; }
   if (R - L > 1100) { const m = (L + R) / 2; L = m - 550; R = m + 550; }
-  const n = S.jars.length; let best = null;
+  const n = S.jars.length, tall = VH > VW * 1.75; let best = null;   // tall phones get slightly smaller bottles
   // each row: how many bottles stand left of the fold and right of it (one group when there is no fold)
   const G = 22, sets = fold ? (n > 6 ? [[[3, 2], [2, 2]], [[5, 4]]] : [[[3, 3]], [[2, 1], [1, 2]]]) : wide ? (n > 6 ? [[[9]], [[5], [4]]] : [[[6]], [[3], [3]]]) : n > 6 ? [[[5], [4]], [[3], [3], [3]]] : [[[3], [3]]];
-  for (const rows of sets) { const cell = (fold ? Math.min(fold - G - L, R - fold - G) : R - L) / Math.max(...rows.flat()), rh = (VH - top - bot) / rows.length, s = Math.min(cell * (wide ? .86 : .8) / 566, (rh - 16) * (side ? .98 : .93) / (1125 + 135)); if (!best || s > best.s) best = { rows, cell, rh, s }; }
-  SC = best.s; const cw = Math.min(best.cell, SC * 566 * 1.5), rn = best.rows.length; bases = []; let i = 0;
+  for (const rows of sets) { const cell = (fold ? Math.min(fold - G - L, R - fold - G) : R - L) / Math.max(...rows.flat()), rh = (VH - top - bot) / rows.length, s = Math.min(cell * (tall ? .69 : .8) / 566, (rh - 16) * (tall ? .84 : .93) / (1125 + 135)); if (!best || s > best.s) best = { rows, cell, rh, s }; }
+  SC = best.s; const cw = Math.min(best.cell, SC * 566 * (tall ? 1.62 : 1.5)), rn = best.rows.length; bases = []; let i = 0;
   best.rows.forEach((row, k) => { const slack = best.rh - 16 - SC * 1260, y = top + best.rh * (k + 1) - 8 - slack * .3; bases.push(y);
     row.forEach((c, g) => { const mid = fold ? (g ? (fold + G + R) / 2 : (L + fold - G) / 2) : (L + R) / 2; for (let q = 0; q < c; q++) { const j = jars[i++]; j.hx = mid + (q - (c - 1) / 2) * cw; j.hy = y - BASE * SC; if (!j.busy && !j.act) { j.x = j.hx; j.y = j.hy; } } }); });
-  const d = Math.min(devicePixelRatio || 1, cap); cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); D2 = Math.min(d, 2); fx.width = VW * D2; fx.height = VH * D2;
-  gl.viewport(0, 0, cv.width, cv.height); sizeField(Math.min(d, 2)); target('mask', 4, Math.ceil(VW / 2), Math.ceil(VH / 2), true); target('rays', 5, Math.ceil(VW / 2), Math.ceil(VH / 2)); target('move', 6, cv.width, cv.height); jars.forEach(j => j.mx = undefined); upload('still', paint(Math.min(d, 2.5), best.rh)); { const e = Math.min(d, 2); target('room', 0, Math.ceil(VW * e), Math.ceil(VH * e)); }
+  const d = Math.min(devicePixelRatio || 1, cap); cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); D2 = Math.min(d, 2.5); fx.width = VW * D2; fx.height = VH * D2;
+  gl.viewport(0, 0, cv.width, cv.height); sizeField(Math.min(d, 2.5)); target('mask', 4, Math.ceil(VW / 2), Math.ceil(VH / 2), true); target('rays', 5, Math.ceil(VW / 2), Math.ceil(VH / 2)); target('move', 6, cv.width, cv.height); jars.forEach(j => j.mx = undefined); upload('still', paint(d, best.rh)); { const e = Math.min(d, 2.5); target('room', 0, Math.ceil(VW * e), Math.ceil(VH * e)); }
   $('tap').querySelectorAll('button').forEach((b, i) => { const j = jars[i], w = Math.max(cw - 2, 44); b.style.cssText = `left:${j.hx - w / 2}px;top:${j.hy - 640 * SC}px;width:${w}px;height:${1220 * SC}px`; });
 }
 
@@ -385,11 +398,17 @@ function overlay(dt) {
   for (let i = fxs.length; i--;) { const f = fxs[i]; f.t += dt; if (f.t >= f.dur) { fxs.splice(i, 1); } }
   for (const f of [...fxs]) if (f.t >= 0) { X.save(); f.draw(f.t / f.dur, f.t); X.restore(); }
 }
-let slow = 0, seen = 0;
-function pace(dt) { // older iPhones: trade a little sharpness for a steady frame rate
-  if (document.hidden || clock < 1.5 || dt >= .05) return; seen++; if (dt > .0225) slow++; if (seen >= 90) { if (slow > 45 && cap > 1.25) { cap = Math.max(1.25, Math.min(cap, devicePixelRatio) - .5); layout(); } else if (slow > 45) fancy = false; seen = slow = 0; } }
+// Sharpness is only lowered if that really speeds things up. Low Power Mode holds every page to 30 frames a second: there it would not help, so it is left alone.
+let times = [], probe = null, settled = false;
+function pace(ms) {
+  if (settled || document.hidden || clock < 1.5 || ms > 250 || ms <= 0) return; times.push(ms); if (times.length < 60) return;
+  const mid = times.sort((a, b) => a - b)[30]; times = [];
+  if (probe) { if (mid > probe.mid * .86) { cap = probe.cap; fancy = probe.fancy; settled = true; probe = null; layout(); return; } probe = null; }
+  if (mid < 24) return; if (jars.some(j => j.busy || j.act)) return;
+  const now = Math.min(cap, devicePixelRatio || 1); if (now > 2) { probe = { mid, cap, fancy }; cap = Math.max(2, now - .5); layout(); } else if (fancy) { probe = { mid, cap, fancy }; fancy = false; } else if (now > 1.5 && mid > 40) { probe = { mid, cap, fancy }; cap = 1.5; layout(); } else settled = true;
+}
 function frame(ts) {
-  requestAnimationFrame(frame); let dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (!VW) return; pace(dt); const real = dt; if (stop > 0) { stop -= dt; dt = 0; } clock += real; vdt = dt;
+  requestAnimationFrame(frame); const ms = ts - last || 0; let dt = Math.min(.05, ms / 1000); last = ts; if (!VW) return; pace(ms); const real = dt; if (stop > 0) { stop -= dt; dt = 0; } clock += real; vdt = dt;
   for (const t of [...tweens]) { t.t += dt * 1000; const u = Math.min(1, t.t / t.ms); t.fn(t.e(u), u); if (u >= 1) { tweens.splice(tweens.indexOf(t), 1); t.res(); } }
   for (const j of jars) { j.rip *= 1 - Math.min(1, dt * 2.2); j.sfY = surfaceY(j); j.sv += (-j.slosh * 190 - j.sv * 5.5) * dt; j.slosh += j.sv * dt; const on = sel === j.i || (armed && j.layers.length) || (coach && playing && !lock && j.i === coach[sel < 0 ? 0 : 1] && (sel < 0 || sel === coach[0]) && Math.sin(clock * 7) > -.2); j.pick += ((on ? 1 : 0) - j.pick) * Math.min(1, dt * 14); const lf = sel === j.i && !j.act ? 14 : 0; j.lift += (lf - j.lift) * Math.min(1, dt * 18); }
   flow(dt); shake *= .86; const g = $('game'); if (!calm) { const k = shake > .4 ? shake : 0; cv.style.transform = k ? `translate(${rnd(-k, k)}px,${rnd(-k, k)}px) scale(1.05)` : ''; }
@@ -495,5 +514,5 @@ document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ?
 const good = s => s && !s.over && Array.isArray(s.jars) && s.wait > 0;
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { best = { ...best, ...o.best }; sound = o.sound !== false; for (const m of [6, 9]) if (good(o.runs?.[m])) runs[m] = o.runs[m]; }
   else { const v = JSON.parse(localStorage.getItem('lastdrop.v1')); if (v) { best[6] = v.best || 0; sound = v.sound !== false; if (good(v.s) && v.s.score) { runs[6] = v.s; runs[6].moved = true; } } } } catch (e) { }
-if (gl) { const im = new Image(); im.onload = () => { const boot = () => { initGL(); upload('atlas', im, true); upload('tex', lidCanvas(), true); upload('pool', art.pool); upload('drop', art.drop, true); if (S) layout(); }; boot(); load(fresh(6)); menu(); flags(); requestAnimationFrame(frame); let rt; const re = () => { clearTimeout(rt); rt = setTimeout(layout, 60); }; new ResizeObserver(re).observe($('game')); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', boot); document.fonts.load('20px Kana', 'ドン'); document.fonts.load('20px Disp'); }; { const src = { scene: 'assets/scene.webp', shelf: 'assets/shelf.webp', tile: 'assets/tile.webp', pool: 'assets/pool.webp', drop: 'assets/drop.webp' }; Promise.all(Object.keys(src).map(k => new Promise((ok, no) => { art[k].onload = ok; art[k].onerror = no; art[k].src = src[k]; }))).then(() => im.src = 'assets/atlas.webp'); } }
+if (gl) { const im = new Image(); im.onload = () => { const boot = () => { initGL(); upload('atlas', im, true); upload('tex', lidCanvas(), true); upload('pool', art.pool); upload('drop', art.drop, true); if (S) layout(); }; fill(); boot(); load(fresh(6)); menu(); flags(); requestAnimationFrame(frame); let rt; const re = () => { clearTimeout(rt); rt = setTimeout(() => { fill(); layout(); }, 60); }; for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, () => { fill(); re(); setTimeout(re, 400); }); addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); new ResizeObserver(re).observe($('game')); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', boot); document.fonts.load('20px Kana', 'ドン'); document.fonts.load('20px Disp'); }; { const src = { scene: 'assets/scene.webp', shelf: 'assets/shelf.webp', tile: 'assets/tile.webp', pool: 'assets/pool.webp', drop: 'assets/drop.webp' }; Promise.all(Object.keys(src).map(k => new Promise((ok, no) => { art[k].onload = ok; art[k].onerror = no; art[k].src = src[k]; }))).then(() => im.src = 'assets/atlas.webp'); } }
 }
