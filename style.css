@@ -1,0 +1,72 @@
+@font-face{font-family:Disp;src:url(assets/display.woff)}
+@font-face{font-family:Body;src:url(assets/body.woff)}
+@font-face{font-family:Kana;src:url(assets/kana.woff)}
+:root{--ink:#fff3dc;--deep:#0b3140;--coral:#e4642a;--sun:#f6b73c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.4 Body,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
+#game{position:fixed;inset:0;overflow:hidden}
+#game.freeze canvas{filter:contrast(1.35) saturate(1.25) sepia(.28)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#safe{position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);visibility:hidden;pointer-events:none}
+#hud{position:absolute;inset:calc(10px + var(--st)) var(--sr) auto var(--sl);margin:auto;max-width:1040px;padding:0 16px;pointer-events:none;text-shadow:0 2px 0 #0b3140,0 0 8px #0b3140b0}
+#hud button{pointer-events:auto}
+.top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#score{font:42px/1 Disp;letter-spacing:-.01em}
+#meta{font-size:14px}
+.ic{display:flex;gap:8px}.ic button{width:44px;height:44px;border-radius:50%;background:#0b3140cc;display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ic button[aria-pressed=false]{opacity:.55}
+#fall{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:15px;margin:5px 0 0 -10px;min-height:24px;width:max-content;max-width:100%;background:#0b3140cc;border-radius:14px;padding:3px 12px 3px 10px}
+#pips{display:flex;gap:5px}#pips i{width:16px;height:8px;border-radius:3px;background:#0b3140aa;transform:skewX(-18deg)}#pips i.on{background:var(--sun)}
+#fall.soon #pips i.on{background:var(--coral)}
+#tap{position:absolute;inset:0}#tap button{position:absolute;border-radius:18px;touch-action:none}
+#bar{position:absolute;inset:auto var(--sr) calc(max(10px,var(--sb))) var(--sl);margin:auto;max-width:268px;padding:0 14px;display:grid}
+#bar button{height:52px;border-radius:12px;background:#fff3dc;color:#0b3140;font-size:16px;line-height:1.1;box-shadow:0 4px 0 #b98f73;position:relative;overflow:hidden}
+#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #b98f73}
+#bar button:disabled{background:#8fa09a;color:#0b3140;box-shadow:0 4px 0 #5f746f}
+#bar small{display:block;font-size:13px;font-weight:400}
+.sc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:52px}
+#nova{position:relative;width:52px;height:52px;border-radius:50%;background:#0b3140d9;flex:none;margin:0 4px}#nova svg{width:52px;height:52px;display:block}
+#nova circle{fill:none;stroke-width:3.2}#nova .t{stroke:#ffffff33}#nova .m{stroke:var(--sun);stroke-dasharray:0 5;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .35s}
+#nova img{position:absolute;left:-1px;top:-1px;width:54px;height:54px;opacity:.78;filter:saturate(.5);transition:opacity .3s;pointer-events:none}#nova:disabled{cursor:default}
+#nova.full,#nova.arm{background:var(--coral)}#nova.full img,#nova.arm img{opacity:1;filter:drop-shadow(0 0 3px #fff3c4)}#nova.full{box-shadow:0 0 14px #ffb347}#nova.full img{animation:rattle .5s steps(3) infinite}#nova.arm{outline:3px solid var(--sun);outline-offset:2px}#nova.arm img{transform:scale(1.12)}
+@keyframes rattle{33%{transform:rotate(-5deg) scale(1.05)}66%{transform:rotate(5deg) scale(1.05)}}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+.menu #hud,.menu #bar,.menu #tap{visibility:hidden}
+/* roomy screens, such as an open iPhone Duo: the countdown moves up beside the buttons */
+@media (min-width:640px) and (min-height:461px){#fall{position:absolute;right:128px;top:4px;margin:0;background:#0b3140cc;border-radius:18px;padding:6px 14px}}
+@media (max-width:350px){#score{font-size:36px}}
+
+#veil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:18px;text-align:center;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(28px + var(--sb)) calc(20px + var(--sl));background:linear-gradient(#0b314000 20%,#0b3140d9 66%,#0b3140)}
+#veil[hidden]{display:none}
+#veil h1{font:clamp(56px,min(23vw,17vh),150px)/.84 Disp;margin:0;color:#fff3dc;transform:skewY(-6deg);text-shadow:0 3px 0 #e4642a,0 6px 0 #e4642a,0 9px 0 #8f3312,0 12px 0 #8f3312}
+#msg p{margin:4px 0 0;max-width:21em;font-size:17px}#msg .big{font:52px/1 Disp;color:var(--sun);margin-top:16px}
+#acts{width:100%;max-width:340px;display:grid;gap:14px;margin-top:8px}
+#acts .go{min-height:58px;border-radius:14px;background:var(--coral);color:#fff;font:25px/1 Disp;box-shadow:0 5px 0 #8f3312;padding:8px 14px}
+#acts .go.b{background:#fff3dc;color:#0b3140;box-shadow:0 5px 0 #b98f73}
+#acts .go small{display:block;font:15px/1.2 Body,system-ui,sans-serif;margin-top:4px}
+#acts .go:active{transform:translateY(4px);box-shadow:none}
+#acts .re{min-height:44px;margin-top:-8px;text-decoration:underline;text-underline-offset:4px;font-size:16px}
+#logo{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 1px #04283aa6) drop-shadow(0 6px 16px #04283a99)}
+.menu #veil{justify-content:space-between;padding-top:0;background:linear-gradient(#0b314000 62%,#06283699)}.menu #ttl{transform:none;margin-top:var(--lt,18vh);width:var(--lw,80vw)}.menu #msg{display:none}
+@media (max-height:560px) and (orientation:portrait){#acts{gap:10px}#acts .go{min-height:56px}#veil{gap:12px}}
+/* home screen: two compact buttons resting on the water, just below the deck */
+.menu #veil{display:block;padding:0}.menu #ttl{position:absolute;left:var(--sl);right:var(--sr);top:var(--lt,18vh);margin:0 auto}
+.menu #acts{position:absolute;left:var(--sl);right:var(--sr);top:var(--at,70%);margin:0 auto;width:min((100% - var(--sl) - var(--sr))*.86,400px);max-width:none;grid-template-columns:1fr 1fr;gap:8px 14px}
+.menu #acts .go{min-height:54px;border-radius:13px;font-size:21px;padding:6px 8px;box-shadow:0 4px 0 #8f3312}.menu #acts .go.b{box-shadow:0 4px 0 #b98f73}.menu #acts .go small{font-size:14px;margin-top:3px}
+.menu #acts .re{margin:0;grid-row:2;font-size:15px;text-shadow:0 1px 4px #04283a}.menu #acts .c6{grid-column:1}.menu #acts .c9{grid-column:2}
+@media (min-width:600px){.menu #acts{width:460px;gap:8px 18px}.menu #acts .go{min-height:60px;font-size:24px}.menu #acts .go small{font-size:15px}}
+/* sideways: logo on the left, buttons on the water at the right */
+.wide.menu #ttl{right:50%}.wide.menu #acts{left:50%;width:min((50% - var(--sr))*.88,var(--aw,400px))}
+.wide.menu #veil{background:linear-gradient(90deg,#062836b8,#06283666 38%,#06283600 62%)}
+.wide:not(.menu) #veil:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 32px;background:#0b3140c4;padding-block:12px}.wide:not(.menu) #veil h1{font-size:min(13vw,26vh)}.wide:not(.menu) #acts{justify-self:center}
+/* short screens, such as a phone on its side: score left, Drop now right, bottles get the full height */
+.side #hud{inset:var(--st) auto var(--sb) var(--sl);width:136px;margin:0;padding:10px 4px 10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+.side .top{flex-direction:column;justify-content:start;gap:6px}.side .sc{gap:4px 8px;min-height:0}.side #score{font-size:30px}.side #meta{font-size:13px;line-height:1.3}
+.side #fall{position:static;font-size:14px;margin:0 0 56px -8px;padding:6px 10px;border-radius:12px;max-width:124px}.side .ic{position:absolute;left:12px;bottom:10px}
+.side #bar{inset:0 calc(var(--sr) + 10px) 0 auto;width:104px;padding:0;margin:0;align-content:center}.side #bar button{height:62px}
+/* open iPhone Duo held sideways: nothing to press sits on the fold */
+.fold #bar{margin:0;width:268px;left:auto;right:calc(var(--sr) + (50% - var(--sr) - 268px) / 2)}

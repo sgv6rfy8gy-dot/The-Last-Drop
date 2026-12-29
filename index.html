@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Last Drop</title>
+<meta name="claude:search" content="The Last Drop is an endless liquid colour sorting puzzle, in the style of water sort and Magic Sort. Tap a photoreal glass jar, then another, to pour matching colours together and seal full jars while more drops keep falling, in a 6 bottle or 9 bottle mode. The setting is a photoreal mid-century modern desert house with an animated pool under a bright blue sky and blazing sun, with terrazzo shelves, a glazed tile wall, and 1980s anime speed lines and impact flashes. The home screen is a poster of the house with a hand-lettered logo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="The Last Drop"><meta name="theme-color" content="#0b3140">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+</head><body>
+<div id="game" class="menu">
+<div id="safe"></div><canvas id="gl"></canvas><canvas id="fx"></canvas>
+<div id="tap"></div>
+<div id="hud"><div class="top"><div><div class="sc"><div id="score">0</div><button id="nova" aria-label="Nova"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="m" cx="22" cy="22" r="19" pathLength="5"/></svg><img alt="" src="assets/nova.webp"></button></div><div id="meta">Level 1</div></div>
+<div class="ic"><button id="home" aria-label="Main menu"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.5 6a8 8 0 010 12"/></svg></button></div></div>
+<div id="fall"><span id="ftxt">Next drops in</span><span id="pips"></span></div></div>
+<div id="bar"><button id="now">Drop now<small>+25 points</small></button></div>
+<div id="veil"><div><h1 id="ttl"></h1><div id="msg"></div></div><div id="acts"></div></div>
+</div></div>
+<script src="rules.js"></script>
+<script src="game.js"></script>
+<script src="pwa.js"></script>
+</body></html>
